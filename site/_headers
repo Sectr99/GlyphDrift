@@ -1,4 +1,4 @@
-# Security headers for every page, applied by Cloudflare Pages.
+# Security headers for every page, applied by Cloudflare Workers static assets (the glyphdrift Worker).
 # The site loads only its own files: scripts, styles, images and glyphdrift.wasm
 # ('wasm-unsafe-eval' lets the live previews compile it), plus Cloudflare Web Analytics,
 # which Cloudflare injects (the beacon script, and its reports to cloudflareinsights.com).

@@ -230,6 +230,15 @@ pub const THEMES: &[Theme] = &[
         [0xcc785c, 0xd97757, 0xf0efea],
         [0xbf4d43, 0xd97757, 0xebdbbc]
     ),
+    // near black | warm grey, signal orange, off-white | deep orange, signal orange, off-white
+    theme!(
+        "neon",
+        "ember",
+        "Ember",
+        0x0a0a0a,
+        [0x4a4942, 0xff5918, 0xefebe7],
+        [0x6b1f05, 0xff5918, 0xefebe7]
+    ),
 ];
 
 /// Blend `a` toward `b` by `f` (0 = a, 1 = b).

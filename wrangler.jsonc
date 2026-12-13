@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "glyphdrift",
+  "compatibility_date": "2026-12-08",
+  // Serve only on the custom domain; keep the workers.dev and preview URLs off.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": { "directory": "site" }
+}

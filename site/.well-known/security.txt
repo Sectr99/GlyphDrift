@@ -1,0 +1,6 @@
+# How to report a security problem in Glyphdrift or glyphdrift.com (RFC 9116).
+# Renew Expires before it passes; at most a year ahead.
+Contact: https://github.com/Sectr99/GlyphDrift/security/advisories/new
+Expires: 2027-12-13T00:00:00Z
+Preferred-Languages: en
+Canonical: https://glyphdrift.com/.well-known/security.txt

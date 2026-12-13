@@ -29,7 +29,7 @@ size = 16                     # pixel height (points on macOS)
 # editor: catppuccin-mocha | tokyo-night | nord | gruvbox | dracula | rose-pine | kanagawa
 #         one-dark | solarized-dark | everforest | monokai | ayu-dark | night-owl
 #         palenight | github-dark | oxocarbon | poimandres
-# neon: synthwave-84 | claude
+# neon: synthwave-84 | claude | ember
 name = "matrix"
 ramp = " .:-=+*#%@"           # dark -> bright, used by plasma and fire
 glass = 0.0                   # "Icon readability": fades the animation toward the background, 0.0..=0.9

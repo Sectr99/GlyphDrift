@@ -26,6 +26,7 @@ const THEMES = [
   ["Poimandres", "#1b1e28", ["#5de4c7", "#89ddff", "#add7ff"], "poimandres"],
   ["Synthwave '84", "#262335", ["#b893ce", "#ff7edb", "#36f9f6"], "synthwave-84"],
   ["Claude", "#262624", ["#cc785c", "#d97757", "#f0efea"], "claude"],
+  ["Ember", "#0a0a0a", ["#4a4942", "#ff5918", "#efebe7"], "ember"],
 ];
 const DEFAULT_THEME = "Mono";
 

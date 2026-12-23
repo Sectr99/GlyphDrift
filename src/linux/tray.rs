@@ -248,13 +248,13 @@ fn choose(id: i32) {
     }
 }
 
-/// `a(iiay)`: the icon at common sizes, as big-endian ARGB. Greyer while paused.
+/// `a(iiay)`: the icon at common sizes, as big-endian ARGB. Grey while paused.
 fn pixmaps(paused: bool) -> Variant {
-    // The green reads on light and dark panels, like the Windows icon.
+    // White, like the other icons on a dark panel.
     let rgb = if paused {
         (0x80, 0x80, 0x80)
     } else {
-        (0x00, 0xff, 0x66)
+        (0xff, 0xff, 0xff)
     };
     [16usize, 22, 24, 32, 48]
         .iter()

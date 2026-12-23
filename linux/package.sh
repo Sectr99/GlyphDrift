@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 machine=$(uname -m)
 extension=glyphdrift@sectr99.com
+wallpaper=com.sectr99.glyphdrift
 cargo build --locked --release
 
 out=dist/linux
@@ -24,6 +25,9 @@ files() {
     for f in metadata.json extension.js; do
         install -Dm644 "linux/gnome-extension/$f" \
             "$1/share/gnome-shell/extensions/$extension/$f"
+    done
+    for f in metadata.json contents/ui/main.qml; do
+        install -Dm644 "linux/plasma-wallpaper/$f" "$1/share/plasma/wallpapers/$wallpaper/$f"
     done
     # The exe icon's green, which reads on light and dark backgrounds.
     icons="$1/share/icons/hicolor/scalable/apps"

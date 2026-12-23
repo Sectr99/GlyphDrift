@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "com.sectr99.glyphdrift",
+        "Name": "Glyphdrift",
+        "Description": "Shows the Glyphdrift live wallpaper behind the desktop icons",
+        "Icon": "glyphdrift",
+        "Website": "https://glyphdrift.com"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

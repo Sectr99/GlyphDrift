@@ -5,6 +5,7 @@
 
 mod autostart;
 mod gnome;
+mod kde;
 mod layer;
 mod power;
 mod render;
@@ -30,7 +31,8 @@ use crate::ui;
 use render::{Gl, Renderer};
 
 const PAUSED_INTERVAL: Duration = Duration::from_secs(1);
-/// The bus name, and the interface a second launch and the GNOME extension call.
+/// The bus name, and the interface a second launch and the GNOME extension and
+/// KWin script call.
 const BUS_NAME: &str = "com.sectr99.Glyphdrift";
 const BUS_PATH: &str = "/com/sectr99/Glyphdrift";
 const BUS_INTERFACE: &str = r#"<node><interface name="com.sectr99.Glyphdrift">
@@ -48,6 +50,7 @@ With no option, starts the wallpaper, or opens its settings if it's already runn
   --background  start without opening settings, even if already running
   --pause       pause or resume the running wallpaper
   --quit        quit the running wallpaper
+  --restore     put back the Plasma wallpaper that Glyphdrift replaced
   --version     print the version
   --help        print this help
 
@@ -170,7 +173,7 @@ pub(crate) struct App {
     user_paused: bool,
     /// Why the wallpaper paused itself, if it did.
     auto_paused: Option<&'static str>,
-    /// From the GNOME extension.
+    /// From the GNOME extension or KWin script.
     fullscreen: bool,
     /// Time and date last shown.
     clock: Option<[String; 2]>,
@@ -414,7 +417,7 @@ impl App {
         let g = &self.cfg.general;
         let covered = match &self.host {
             Host::X11(x) => self.fullscreen || x.fullscreen(),
-            Host::Layer(l) => l.covered(),
+            Host::Layer(l) => self.fullscreen || l.covered(),
         };
         self.auto_paused = if let Some(why) = self.power.hidden() {
             Some(why)
@@ -598,6 +601,13 @@ pub fn run() -> Result<(), String> {
         Some("--background") => None,
         Some("--pause") => Some("TogglePause"),
         Some("--quit") => Some("Quit"),
+        Some("--restore") => {
+            if let Err(e) = kde::restore() {
+                eprintln!("Couldn't restore the wallpaper: {e}");
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
         Some("--version" | "-V") => {
             println!("glyphdrift {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
@@ -635,6 +645,7 @@ pub fn run() -> Result<(), String> {
         log!("config: {w}");
     }
     gnome::update();
+    kde::update();
     let host = Host::open()?;
     log!(
         "desktop: {}",
@@ -680,11 +691,13 @@ pub fn run() -> Result<(), String> {
             log!("D-Bus: {e}");
         }
     }
+    kde::start();
     if first_run && method.is_some() {
         // Show new users where the controls are.
         settings::open(token().as_deref());
     }
     main_loop.run();
+    kde::stop();
     // Windows, GL and the bus name go with the process.
     settings::save_pending();
     Ok(())

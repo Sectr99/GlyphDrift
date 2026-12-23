@@ -66,7 +66,8 @@ Start **Glyphdrift** from your applications; starting it again opens Settings, w
 | Desktop | How it's shown |
 |---|---|
 | GNOME (Ubuntu's default) | An X11 window through XWayland. Ubuntu's desktop icons need a small GNOME Shell extension to stay above the wallpaper: click **Install extension** in Settings, then log out and back in. It also lets the wallpaper pause during fullscreen apps. The extension needs GNOME 45 or newer (Ubuntu 24.04+); on Ubuntu 22.04 the wallpaper may cover the icons. The Activities overview still shows your normal background |
-| Sway, Hyprland, KDE Plasma, COSMIC and other Wayland compositors with `wlr-layer-shell` | A background layer surface. Not tested yet |
+| KDE Plasma 6 on Wayland | A background layer surface below Plasma's desktop. Plasma's own wallpaper covers it until you click **Replace wallpaper** in Settings, then log out and back in. **Restore Plasma wallpaper** there, or `glyphdrift --restore`, puts your old one back. Quitting without restoring leaves an empty background. Plasma 5 (Ubuntu 24.04 and older) and Plasma on X11 aren't supported |
+| Sway, Hyprland, COSMIC and other Wayland compositors with `wlr-layer-shell` | A background layer surface. Not tested yet |
 | X11 desktops and window managers | A desktop window on each monitor. Not tested yet. XFCE and MATE draw their icons in a window of their own, which the wallpaper may cover |
 
 - `GLYPHDRIFT_BACKEND=x11` or `=wayland` overrides the choice.
@@ -74,7 +75,7 @@ Start **Glyphdrift** from your applications; starting it again opens Settings, w
 - The screen saver, the lock screen picture and **Check for updates** aren't available on Linux yet.
 - Settings live in `~/.config/glyphdrift/config.toml`. **Start at login** adds `~/.config/autostart/glyphdrift.desktop`.
 
-To uninstall: untick **Start at login**, **Quit**, then `sudo apt remove glyphdrift`, or `./install.sh --uninstall` from the unpacked archive. If you installed the extension from Settings, also run `gnome-extensions uninstall glyphdrift@sectr99.com`.
+To uninstall: untick **Start at login**, **Quit**, then `sudo apt remove glyphdrift`, or `./install.sh --uninstall` from the unpacked archive. On Plasma, click **Restore Plasma wallpaper** first (`install.sh --uninstall` does it for you). If you installed the GNOME extension from Settings, also run `gnome-extensions uninstall glyphdrift@sectr99.com`.
 
 ## Configuration
 

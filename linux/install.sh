@@ -7,6 +7,8 @@ prefix=${PREFIX:-$HOME/.local}
 
 if [ "${1:-}" = --uninstall ]; then
     "$prefix/bin/glyphdrift" --quit 2>/dev/null || true
+    # Plasma would keep an empty background; elsewhere there's nothing to restore.
+    "$prefix/bin/glyphdrift" --restore 2>/dev/null || true
     # Exactly the files this archive installs; your settings stay.
     find bin share -type f | while read -r f; do rm -f "$prefix/$f"; done
     rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/glyphdrift.desktop"

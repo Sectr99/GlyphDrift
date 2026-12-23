@@ -9,7 +9,7 @@ use std::time::Duration;
 use gtk4::prelude::*;
 use gtk4::{self as gtk, gio, glib};
 
-use super::{autostart, gnome, quit, with_app, App, Host};
+use super::{autostart, gnome, kde, quit, with_app, App, Host};
 use crate::anim::{self, ANIMATIONS};
 use crate::bench::{self, Look};
 use crate::config::{Config, Rgb};
@@ -150,12 +150,12 @@ window.glyphdrift {{ background: {window}; color: {ink}; font-size: {body}px; }}
 .glyphdrift scale highlight {{ background: {accent}; min-height: 4px; border: none; margin: 0;
   border-radius: {track}; }}
 .glyphdrift scale slider {{ background: {field}; border: 2px solid {accent}; min-width: 12px;
-  min-height: 12px; margin: -6px; border-radius: {thumb}; box-shadow: none; }}
+  min-height: 12px; margin: -6px; padding: 0; border-radius: {thumb}; box-shadow: none; }}
 .glyphdrift switch {{ background: {field}; border: 1px solid {control};
   border-radius: {track}; }}
 .glyphdrift switch:checked {{ background: {accent}; border-color: {accent}; }}
 .glyphdrift switch slider {{ background: {control}; border: none; box-shadow: none;
-  min-width: 16px; min-height: 16px; margin: 2px; border-radius: {thumb}; }}
+  min-width: 16px; min-height: 16px; margin: 2px; padding: 0; border-radius: {thumb}; }}
 .glyphdrift switch:checked slider {{ background: {on_accent}; }}
 .glyphdrift radio {{ background: {field}; border: 1px solid {control};
   border-radius: {thumb}; color: {on_accent}; }}
@@ -491,42 +491,68 @@ fn choices(id: usize, name: &str, labels: &[&str]) -> (gtk::Box, Vec<gtk::CheckB
     (row, buttons)
 }
 
-/// On GNOME without the extension: what it's for, and a button that installs it.
-fn notice() -> Option<gtk::Box> {
-    const LOGIN_AGAIN: &str =
-        "Log out and back in to finish: GNOME only picks up new extensions at login.";
-    let status = gnome::status();
-    if status == gnome::Status::Fine {
-        return None;
-    }
+/// What the desktop needs from the user to show the wallpaper properly.
+struct Helper {
+    status: gnome::Status,
+    missing: &'static str,
+    unsupported: &'static str,
+    login: &'static str,
+    button: &'static str,
+    install: fn() -> Result<(), String>,
+}
+
+const GNOME: Helper = Helper {
+    status: gnome::Status::Fine,
+    missing: "GNOME needs a small extension to keep the wallpaper below your desktop icons and \
+              pause it during fullscreen apps.",
+    unsupported: "This version of GNOME is too old for the extension that keeps the wallpaper \
+                  below your desktop icons, so it may cover them. GNOME 45 or newer is needed.",
+    login: "Log out and back in to finish: GNOME only picks up new extensions at login.",
+    button: "Install extension",
+    install: gnome::install,
+};
+
+const PLASMA: Helper = Helper {
+    status: gnome::Status::Fine,
+    missing: "Plasma's own wallpaper is covering Glyphdrift. Replace it with a transparent one \
+              to see Glyphdrift behind your desktop icons.",
+    unsupported: "This version of Plasma is too old to show Glyphdrift behind your desktop \
+                  icons. Plasma 6 or newer is needed.",
+    login: "Log out and back in to finish: Plasma only turns transparent when it starts.",
+    button: "Replace wallpaper",
+    install: kde::install,
+};
+
+/// A bar saying what's missing, with a button that installs it.
+fn notice(restore: &gtk::Button) -> Option<gtk::Box> {
+    let helper = [(GNOME, gnome::status()), (PLASMA, kde::status())]
+        .into_iter()
+        .find(|(_, status)| *status != gnome::Status::Fine)
+        .map(|(helper, status)| Helper { status, ..helper })?;
     let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     bar.add_css_class("notice");
-    let message = text(match status {
-        gnome::Status::NeedsLogin => LOGIN_AGAIN,
-        gnome::Status::Unsupported => {
-            "This version of GNOME is too old for the extension that keeps the wallpaper below \
-             your desktop icons, so it may cover them. GNOME 45 or newer is needed."
-        }
-        _ => {
-            "GNOME needs a small extension to keep the wallpaper below your desktop icons and \
-             pause it during fullscreen apps."
-        }
+    let message = text(match helper.status {
+        gnome::Status::NeedsLogin => helper.login,
+        gnome::Status::Unsupported => helper.unsupported,
+        _ => helper.missing,
     });
     message.set_wrap(true);
     message.set_hexpand(true);
     bar.append(&message);
-    if status == gnome::Status::Missing {
-        let b = gtk::Button::with_label("Install extension");
+    if helper.status == gnome::Status::Missing {
+        let b = gtk::Button::with_label(helper.button);
         b.set_valign(gtk::Align::Center);
         b.add_css_class("primary");
-        b.connect_clicked(move |b| match gnome::install() {
+        let restore = restore.clone();
+        b.connect_clicked(move |b| match (helper.install)() {
             Ok(()) => {
-                message.set_text(LOGIN_AGAIN);
+                restore.set_visible(kde::in_use());
+                message.set_text(helper.login);
                 b.set_visible(false);
             }
             Err(e) => {
-                log!("GNOME extension: {e}");
-                message.set_text(&format!("Couldn't install the extension: {e}"));
+                log!("{}: {e}", helper.button);
+                message.set_text(&format!("That didn't work: {e}"));
             }
         });
         bar.append(&b);
@@ -624,7 +650,13 @@ fn build() -> Settings {
     ] {
         set(&content, 16);
     }
-    if let Some(n) = notice() {
+    let restore = gtk::Button::with_label("Restore Plasma wallpaper");
+    restore.set_visible(kde::in_use());
+    restore.connect_clicked(|b| match kde::restore() {
+        Ok(()) => b.set_visible(false),
+        Err(e) => log!("Restore Plasma wallpaper: {e}"),
+    });
+    if let Some(n) = notice(&restore) {
         content.append(&n);
     }
     content.append(&columns);
@@ -637,6 +669,7 @@ fn build() -> Settings {
         with_app(App::reset);
     });
     footer.append(&reset);
+    footer.append(&restore);
     let gap = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     gap.set_hexpand(true);
     footer.append(&gap);

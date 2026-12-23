@@ -165,6 +165,7 @@ impl Layer {
             s.layer.destroy();
             s.surface.destroy();
         }
+        self.state.outputs.retain(|o| o.scale > 0); // unplugged ones
     }
 
     pub fn shape(&self) -> Vec<Shape> {
@@ -263,7 +264,7 @@ impl Dispatch<WlRegistry, GlobalListContents> for State {
             } if interface == WlOutput::interface().name => {
                 add_output(state, registry, name, version, qh);
             }
-            // Its surface goes with the next rebuild; until then only the shape changes.
+            // It goes with the next rebuild, which the changed shape brings.
             wl_registry::Event::GlobalRemove { name } => {
                 if let Some(o) = state.outputs.iter_mut().find(|o| o.name == name) {
                     o.scale = 0;

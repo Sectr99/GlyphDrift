@@ -1,8 +1,9 @@
-//! Glyphdrift: a live wallpaper for Windows and macOS. The portable core builds and tests
-//! anywhere; host code is cfg-gated (Windows modules below, macOS in `macos`).
+//! Glyphdrift: a live wallpaper for Windows, macOS and Linux. The portable core builds and tests
+//! anywhere; host code is cfg-gated (Windows modules below, macOS in `macos`,
+//! Linux in `linux`).
 
 /// `log!(...)`: `eprintln!` that also appends to the log file.
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 macro_rules! log {
     ($($t:tt)*) => { $crate::log::write(&format!($($t)*)) };
 }
@@ -26,7 +27,7 @@ pub mod autostart;
 pub mod desktop;
 #[cfg(windows)]
 pub mod lockscreen;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub mod log;
 #[cfg(windows)]
 pub mod power;
@@ -39,5 +40,7 @@ pub mod settings;
 #[cfg(windows)]
 pub mod tray;
 
+#[cfg(target_os = "linux")]
+pub mod linux;
 #[cfg(target_os = "macos")]
 pub mod macos;

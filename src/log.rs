@@ -1,5 +1,6 @@
 //! Append-only log next to the config: `%APPDATA%\Glyphdrift\glyphdrift.log`, or
-//! `~/Library/Application Support/Glyphdrift/glyphdrift.log` (release builds have no console).
+//! `~/Library/Application Support/Glyphdrift/glyphdrift.log` (release builds have no console),
+//! or `~/.config/glyphdrift/glyphdrift.log`.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -58,4 +59,9 @@ fn timestamp() -> String {
 #[cfg(target_os = "macos")]
 fn timestamp() -> String {
     crate::macos::timestamp()
+}
+
+#[cfg(target_os = "linux")]
+fn timestamp() -> String {
+    crate::linux::timestamp()
 }

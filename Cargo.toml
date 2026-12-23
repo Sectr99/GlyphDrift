@@ -2,7 +2,7 @@
 name = "glyphdrift"
 version = "0.2.10"
 edition = "2021"
-description = "Glyphdrift: a lightweight live wallpaper for Windows and macOS"
+description = "Glyphdrift: a lightweight live wallpaper for Windows, macOS and Linux"
 
 # `web` builds the animations to WebAssembly for the website; `saver` is the macOS screen saver.
 [workspace]
@@ -64,6 +64,20 @@ objc2-core-graphics = "0.3"
 objc2-core-text = "0.3"
 objc2-metal = "0.3"
 objc2-quartz-core = "0.3"
+
+# The Linux host. GTK brings the main loop, D-Bus (tray, power, single instance), fonts
+# (Pango) and the settings window. X11, EGL and Wayland are loaded at run time, so one
+# binary runs on desktops that lack any of them.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk4 = "0.11"
+pangocairo = "0.22"
+glow = "0.18"
+khronos-egl = { version = "6", features = ["dynamic"] }
+x11-dl = "2.21"
+wayland-client = "0.31"
+wayland-backend = { version = "0.3", features = ["client_system", "dlopen"] }
+wayland-egl = "0.32"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 
 [profile.release]
 opt-level = "s"

@@ -31,10 +31,17 @@ fn main() {
     }
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(target_os = "linux")]
+fn main() {
+    if let Err(e) = glyphdrift::linux::run() {
+        glyphdrift::linux::fatal(&e);
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn main() {
     eprintln!(
-        "Glyphdrift runs on Windows and macOS. Run `cargo test` to exercise the portable core."
+        "Glyphdrift runs on Windows, macOS and Linux. Run `cargo test` to exercise the portable core."
     );
     std::process::exit(1);
 }

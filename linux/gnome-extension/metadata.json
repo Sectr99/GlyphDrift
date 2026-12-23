@@ -1,0 +1,7 @@
+{
+  "uuid": "glyphdrift@sectr99.com",
+  "name": "Glyphdrift",
+  "description": "Keeps the Glyphdrift live wallpaper below your desktop icons, and pauses it while an app is fullscreen.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://glyphdrift.com"
+}

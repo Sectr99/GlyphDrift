@@ -84,10 +84,13 @@ impl Default for General {
 }
 
 /// A monospaced font every install has.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub const DEFAULT_FONT: &str = "Consolas";
 #[cfg(target_os = "macos")]
 pub const DEFAULT_FONT: &str = "Menlo";
+/// Fontconfig's alias for the distribution's monospaced font.
+#[cfg(target_os = "linux")]
+pub const DEFAULT_FONT: &str = "Monospace";
 
 impl Default for Font {
     fn default() -> Self {
@@ -275,12 +278,30 @@ pub fn create_if_missing() -> bool {
 }
 
 /// `%APPDATA%\Glyphdrift\config.toml`, or on macOS
-/// `~/Library/Application Support/Glyphdrift/config.toml`
+/// `~/Library/Application Support/Glyphdrift/config.toml`, or on Linux
+/// `$XDG_CONFIG_HOME/glyphdrift/config.toml` (usually under `~/.config`).
 pub fn default_path() -> Option<std::path::PathBuf> {
-    Some(settings_dir()?.join("Glyphdrift").join("config.toml"))
+    Some(settings_dir()?.join(FOLDER).join("config.toml"))
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Lowercase on Linux, as is usual there.
+const FOLDER: &str = if cfg!(target_os = "linux") {
+    "glyphdrift"
+} else {
+    "Glyphdrift"
+};
+
+#[cfg(target_os = "linux")]
+fn settings_dir() -> Option<std::path::PathBuf> {
+    use std::path::PathBuf;
+    // The spec says to ignore relative paths.
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".config")))
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn settings_dir() -> Option<std::path::PathBuf> {
     std::env::var_os("APPDATA").map(Into::into)
 }

@@ -6,7 +6,7 @@ How the app works and why. For what it does and how to use it, see the [README](
 
 - A live wallpaper that can run all day: low CPU, pauses itself, no surprises
 - One small portable exe (or app on macOS): no installer, no admin rights, offline unless the user asks to check for or install an update
-- Boring, auditable code: few dependencies (`windows`, `serde`, `toml_edit`; on macOS the `objc2` framework bindings), minimal `unsafe`, each block with a `// SAFETY:` note
+- Boring, auditable code: few dependencies (`windows`, `serde`, `toml_edit`; on macOS the `objc2` framework bindings; on Linux GTK, OpenGL, X11 and Wayland bindings), minimal `unsafe`, each block with a `// SAFETY:` note
 
 ## Layout
 
@@ -33,16 +33,18 @@ src/
 ├── ui.rs             settings shared by both hosts: tweak ids, sliders, hints, grouped lists
 ├── engine.rs         settings logic shared by both hosts: apply a setting, what a config edit
 │                     affects, frame rate, hover text; reports changes for the host to act on
-└── macos/            the macOS host (see below)
+├── macos/            the macOS host (see below)
+└── linux/            the Linux host (see below)
 build.rs              embeds the manifest, icon and version info (no rc.exe)
 macos/                Info.plists and bundle.sh for Glyphdrift.app and Glyphdrift.saver
+linux/                desktop entry, package.sh, install.sh and the GNOME Shell extension
 saver/                the macOS screen saver: a ScreenSaverView over the macOS renderer
 web/                  the animations as WebAssembly, for the website
 examples/             macos_iconset: the app icon for bundle.sh
 site/                 glyphdrift.com, deployed by Cloudflare Pages
 ```
 
-The core (`anim`, `grid`, `config`, `theme`, `icon`, `shape`, `ui`, `engine`) is portable and unit-tested on any platform; Windows host code is `cfg(windows)`, macOS host code `cfg(target_os = "macos")`. The hosts share no platform code, so a change to one can't break the other's build, and both can be checked from one machine (see the README).
+The core (`anim`, `grid`, `config`, `theme`, `icon`, `shape`, `ui`, `engine`) is portable and unit-tested on any platform; Windows host code is `cfg(windows)`, macOS host code `cfg(target_os = "macos")`, Linux host code `cfg(target_os = "linux")`. The hosts share no platform code, so a change to one can't break the other's build, and both can be checked from one machine (see the README).
 
 ## Desktop embedding
 
@@ -151,10 +153,24 @@ A named mutex keeps one instance; a second launch opens the first one's settings
 
 At 3456x2234 on an M1 Pro, `ps` shows about 5% of one core for Matrix rain and 13-20% of one core for the contour and fluid animations, most of it the shared animation math: 0.5-2% of the whole CPU, in line with Windows.
 
+## Linux host
+
+`src/linux/` mirrors the macOS modules. Everything runs on GLib's main loop on the main thread; callbacks reach the state through `with_app`, which skips re-entrant calls. GTK brings the main loop, D-Bus and fonts too, so the tray, power and single-instance code need no other libraries. X11, EGL and Wayland are loaded at run time.
+
+- **Desktop:** there's no one way to be a wallpaper on Linux. `layer.rs` puts a background-layer surface on each output where the compositor has `wlr-layer-shell`; otherwise `x11.rs` makes a `_NET_WM_WINDOW_TYPE_DESKTOP` window per monitor. Both have an empty input region, so clicks reach the desktop. Screens are compared once a second and the windows rebuilt on any change.
+- **GNOME:** it has no wallpaper protocol, but Mutter keeps XWayland's desktop-type windows below the others, off the dock and out of the overview. Ubuntu's icons (the DING extension) are a desktop-type window too and lower themselves whenever a window opens or closes, which leaves the wallpaper on top of them; lowering ours from X11 stops working after the first time. So `linux/gnome-extension` lowers it from inside the shell on `restacked`, only when something else is below it, which settles at once. The window must not have `_NET_WM_STATE_BELOW`: Mutter then puts it in the layer *above* desktop windows. The extension also reports fullscreen windows, which X11 can't see on Wayland. It's installed only on request (`gnome.rs`), since it changes the user's shell settings.
+- **Rendering:** OpenGL ES 2 through EGL with 4x MSAA, with the macOS renderer's geometry and glyph atlas; Pango and Cairo rasterize the glyphs. The swap interval is 0, because waiting for vsync would block the main loop. On layer surfaces a frame is only drawn when the compositor asked for one, so covered screens cost nothing.
+- **Pausing:** properties GIO caches from D-Bus: logind's `LockedHint`, Mutter's `PowerSaveMode` and the power profile.
+- **Tray:** a StatusNotifierItem and `com.canonical.dbusmenu` menu, served directly (`tray.rs`).
+- **Settings:** GTK 4 controls styled from `bench.rs`. GTK starts when the window first opens. Sliders save 400 ms after they stop moving; our own saves don't trigger a config reload, which could undo a slider still being dragged.
+- **Single instance:** the bus name `com.sectr99.Glyphdrift`; a second launch calls `OpenSettings` on it with its activation token, without which Wayland wouldn't give the window focus.
+
+At 3440x1440 on an 8-thread machine with an NVIDIA GPU, most animations take 1-9% of one core and Dune ripples 28% (3.5% of the CPU), with about 135 MB of memory, most of it the driver's; the settings window adds about 100 MB once opened.
+
 ## Testing
 
 - Unit tests: config parsing, contours, noise, slider mapping, grouped lists, determinism and bounds for every animation (including a 4K run that once caught a never-ending loop).
 - macOS: `cargo test --release snapshots -- --ignored --nocapture` draws every animation through the Metal renderer offscreen, times the CPU side and writes PNGs to `target/snapshots`.
 - Website live previews: `web/` builds the portable core to WebAssembly with a plain C ABI (no bindings generator, no extra dependencies): JavaScript passes strings through `gd_alloc`, steps an animation and reads each frame back from linear memory (cells as `char | brightness << 21`, shapes as `f32` records, curves already as Bézier segments). `site/live.js` draws them on a canvas: grid rows as runs of same-colored text, then the shapes. Each card simulates its screenshot's scene (1200x750 px, same scale, theme and seed, 20 s warm-up), so the live frame picks up where the still left off; the clock shows the visitor's local time. Cards are drawn in the theme picked on the page (recolored in place when it changes) and move only while hovered or keyboard-focused, at half speed; the viewer moves while open. One animation runs at a time, at its own rate: with several running at once the contour ones were too heavy for a page. Reduced motion keeps the drawn frames still; without WebAssembly the screenshots stay. The header runs Topographic drift the same way, at the app's own speed and from a random seed per visit, flowing around the logo box through `Animation::set_keep_clear` (the box the clock normally reserves, without the clock). It replaced a separate JavaScript port, so the header can't drift from the app.
 - Website images: `glyphdrift --screenshots <dir>` (`src/macos/screenshots.rs`) renders the gallery and the Settings window offscreen (`render::render_offscreen`, `settings::render_offscreen`), so no screen capture and no personal content. Gallery images use 150% Overall scale (130% Object scale for Loops) to read as small cards, except Ripples, Wind and Flow field, which add drops, gusts or particles per cell or area and would look sparse. A disabled `NSSlider` draws its knob at the far left offscreen, so the Settings image shows a Loops animation, where every slider is enabled.
-- Manual: Windows 10 and 11, multi-monitor, DPI, Explorer restart, fullscreen apps, battery saver. macOS so far: macOS 26 on Apple silicon, one Retina screen.
+- Manual: Windows 10 and 11, multi-monitor, DPI, Explorer restart, fullscreen apps, battery saver. macOS so far: macOS 26 on Apple silicon, one Retina screen. Linux so far: GNOME 50 on Ubuntu 26.04, in headless sessions (`gnome-shell --headless --virtual-monitor`) with one and two monitors. Give those their own PID namespace (`bwrap --unshare-pid`): the icons extension kills every other copy of itself it finds in `/proc`, including the real desktop's.

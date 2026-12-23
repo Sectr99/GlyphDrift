@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Glyphdrift
+GenericName=Live Wallpaper
+Comment=Contour maps, ASCII art and geometric animations behind your desktop icons
+Exec=glyphdrift
+Icon=glyphdrift
+Terminal=false
+Categories=Utility;
+Keywords=wallpaper;background;animation;desktop;
+StartupWMClass=glyphdrift
+Actions=pause;quit;
+
+[Desktop Action pause]
+Name=Pause or Resume
+Exec=glyphdrift --pause
+
+[Desktop Action quit]
+Name=Quit
+Exec=glyphdrift --quit

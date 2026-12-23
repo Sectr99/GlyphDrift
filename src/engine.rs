@@ -211,12 +211,12 @@ pub fn save(section: &str, key: &str, value: impl Into<toml_edit::Value>) {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn report(message: &str) {
     crate::log::write(message);
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn report(message: &str) {
     eprintln!("{message}");
 }

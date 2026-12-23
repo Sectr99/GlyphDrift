@@ -1,10 +1,10 @@
 # Glyphdrift
 
-A live wallpaper for Windows 10/11 and macOS 12+: contour maps, ASCII art and geometric animations that move slowly behind your desktop icons.
+A live wallpaper for Windows 10/11, macOS 12+ and Linux: contour maps, ASCII art and geometric animations that move slowly behind your desktop icons.
 
 **[glyphdrift.com](https://glyphdrift.com)** · **[Download the latest release](https://github.com/Sectr99/GlyphDrift/releases/latest)**
 
-- Small: one portable exe (about 1 MB) on Windows and a universal app (about 1.4 MB zipped) on macOS. No installer, no admin rights, and it only goes online when you ask it to check for or install an update.
+- Small: one portable exe (about 1 MB) on Windows and a universal app (about 1.4 MB zipped) on macOS; about 0.5 MB as a Linux package. No installer, no admin rights, and it only goes online when you ask it to check for or install an update.
 - 23 animations: Matrix rain, Plasma, Fire, Waves, Ripples, Wind (ASCII); Constellation, Flow field (graphics); Helix, Wire globe, Dot wave, Cubes, Sunburst, Moon (geometric loops); Lava lamp, Ink in water (fluid); Topographic drift, Ridgelines, Isobars, Wood grain, Interference, Hillshade topo, Dune ripples (contour).
 - 23 themes: Matrix, Mono, Amber CRT; Catppuccin Mocha, Tokyo Night, Nord, Gruvbox Dark, Dracula, Rosé Pine, Kanagawa, One Dark, Solarized Dark, Everforest, Monokai, Ayu Dark, Night Owl, Palenight, GitHub Dark, Oxocarbon, Poimandres; Synthwave '84, Claude, Ember.
 - Also as a screen saver, and as a still frame on the lock screen.
@@ -57,6 +57,26 @@ Unzip `Glyphdrift-macos.zip` from the [latest release](https://github.com/Sectr9
 
 To uninstall: untick **Open at Login**, **Quit**, then delete the app, `~/Library/Application Support/Glyphdrift` and, if you installed it, `~/Library/Screen Savers/Glyphdrift.saver`.
 
+## Linux
+
+On Ubuntu 22.04+ and Debian 12+, download `Glyphdrift-linux-amd64.deb` from the [latest release](https://github.com/Sectr99/GlyphDrift/releases/latest) and run `sudo apt install ./Glyphdrift-linux-amd64.deb`. Elsewhere, unpack `Glyphdrift-linux-x86_64.tar.gz` and run `./install.sh`, which installs to `~/.local` (it needs GTK 4.6 and glibc 2.35 or newer). ARM builds are there too (`arm64`, `aarch64`).
+
+Start **Glyphdrift** from your applications; starting it again opens Settings, which has the same two columns and **Style** and **Appearance** choices as on Windows. Where the desktop has a tray, its icon has the quick actions; Settings also has **Pause** and **Quit**, and `glyphdrift --pause` and `--quit` do the same from a terminal or a keyboard shortcut.
+
+| Desktop | How it's shown |
+|---|---|
+| GNOME (Ubuntu's default) | An X11 window through XWayland. Ubuntu's desktop icons need a small GNOME Shell extension to stay above the wallpaper: click **Install extension** in Settings, then log out and back in. It also lets the wallpaper pause during fullscreen apps. The extension needs GNOME 45 or newer (Ubuntu 24.04+); on Ubuntu 22.04 the wallpaper may cover the icons. The Activities overview still shows your normal background |
+| KDE Plasma 6 on Wayland | A background layer surface below Plasma's desktop. Plasma's own wallpaper covers it until you click **Replace wallpaper** in Settings, then log out and back in. **Restore Plasma wallpaper** there, or `glyphdrift --restore`, puts your old one back. Quitting without restoring leaves an empty background. Plasma 5 (Ubuntu 24.04 and older) and Plasma on X11 aren't supported |
+| Sway, Hyprland, COSMIC and other Wayland compositors with `wlr-layer-shell` | A background layer surface. Not tested yet |
+| X11 desktops and window managers | A desktop window on each monitor. Not tested yet. XFCE and MATE draw their icons in a window of their own, which the wallpaper may cover |
+
+- `GLYPHDRIFT_BACKEND=x11` or `=wayland` overrides the choice.
+- It pauses while the session is locked, on GNOME while the display is off, and (optionally) during fullscreen apps and in the power saver profile.
+- The screen saver, the lock screen picture and **Check for updates** aren't available on Linux yet.
+- Settings live in `~/.config/glyphdrift/config.toml`. **Start at login** adds `~/.config/autostart/glyphdrift.desktop`.
+
+To uninstall: untick **Start at login**, **Quit**, then `sudo apt remove glyphdrift`, or `./install.sh --uninstall` from the unpacked archive. On Plasma, click **Restore Plasma wallpaper** first (`install.sh --uninstall` does it for you). If you installed the GNOME extension from Settings, also run `gnome-extensions uninstall glyphdrift@sectr99.com`.
+
 ## Configuration
 
 Settings live in `%APPDATA%\Glyphdrift\config.toml`, created on first launch. You can also edit it by hand; changes apply within a second without a restart. Invalid values fall back to defaults instead of stopping the app. See [`config.example.toml`](config.example.toml) for every option (fps, font, character ramp, pause behavior).
@@ -87,6 +107,15 @@ macos/bundle.sh --native   # this Mac's architecture only
 cargo test --release snapshots -- --ignored --nocapture   # every animation through Metal, to target/snapshots
 cargo run --release -- --screenshots <dir>                # website images, drawn offscreen (see below)
 ```
+
+Linux requires Rust 1.92 or newer and GTK's development files (`sudo apt install build-essential libgtk-4-dev`):
+
+```
+cargo run                  # logs to the terminal
+linux/package.sh           # dist/Glyphdrift-linux-*.deb and .tar.gz
+```
+
+A package needs at least the glibc of the machine that built it, so releases are built on Ubuntu 22.04.
 
 The website's gallery runs the real animations: `web/` compiles them to WebAssembly, and `web/build.sh` writes `site/glyphdrift.wasm` (commit it; the site has no build step). After changing animations, `web/build-assets.sh <name> ...` rebuilds that file and those animations' gallery and viewer images in one go (no names rebuilds every image). Name only the animations that changed: each image regeneration adds to the git history. `site/img/og.jpg`, the 1200×630 link-preview image, is a crop of `anim-topo-2400.webp`; `site/robots.txt` and `site/sitemap.xml` list the three pages.
 

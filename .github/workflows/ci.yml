@@ -1,5 +1,5 @@
-# Build, test and lint both platforms on every push and pull request. Make both jobs
-# required checks on `main` (Settings > Branches) so neither build can break unnoticed.
+# Build, test and lint every platform on every push and pull request. Make all the jobs
+# required checks on `main` (Settings > Branches) so no build can break unnoticed.
 # Actions are pinned to commit SHAs (Dependabot keeps them current); warnings are denied
 # on the clippy runs, not through RUSTFLAGS, which would override .cargo/config.toml.
 name: CI
@@ -54,3 +54,15 @@ jobs:
       # The website's live previews: the animations as WebAssembly.
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo clippy --locked -p glyphdrift-web --release --target wasm32-unknown-unknown -- -D warnings
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-22.04 # the oldest glibc and GTK we support, as in releases
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev desktop-file-utils
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: linux/package.sh
+      - run: desktop-file-validate linux/glyphdrift.desktop

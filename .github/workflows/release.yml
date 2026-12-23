@@ -1,6 +1,6 @@
-# Push a version tag (git tag v0.1.4 && git push origin v0.1.4) to build both platforms
-# and create a draft release with glyphdrift.exe, Glyphdrift-macos.zip and SHA-256
-# checksums. Both keep fixed names, so releases/latest/download/<name> links stay valid.
+# Push a version tag (git tag v0.1.4 && git push origin v0.1.4) to build every platform
+# and create a draft release with glyphdrift.exe, Glyphdrift-macos.zip, the Linux packages
+# and SHA-256 checksums. They keep fixed names, so releases/latest/download/<name> links stay valid.
 # Review the draft's notes on GitHub, then publish it. Builds use --locked (exactly the
 # committed Cargo.lock) and no caches, so a release can't pick up anything unreviewed.
 name: Release
@@ -63,9 +63,29 @@ jobs:
           path: dist/Glyphdrift-macos.zip
           if-no-files-found: error
 
+  linux:
+    name: Linux (${{ matrix.runner }})
+    needs: version
+    strategy:
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-22.04-arm] # the oldest glibc and GTK we support
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev
+      - run: cargo test --locked
+      - run: linux/package.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.runner }}
+          path: |
+            dist/Glyphdrift-linux-*.deb
+            dist/Glyphdrift-linux-*.tar.gz
+          if-no-files-found: error
+
   publish:
     name: Draft release
-    needs: [version, windows, macos]
+    needs: [version, windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -81,12 +101,14 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           cd assets
-          sha256sum glyphdrift.exe Glyphdrift-macos.zip > SHA256SUMS.txt
+          sha256sum glyphdrift.exe Glyphdrift-macos.zip Glyphdrift-linux-* > SHA256SUMS.txt
           {
             echo "## Downloads"
             echo
             echo "- **Windows 10/11:** \`glyphdrift.exe\`. Not code-signed yet, so SmartScreen may warn on first run."
             echo "- **macOS 12+ (Apple silicon and Intel):** \`Glyphdrift-macos.zip\`. Not notarized yet, so macOS blocks the first launch: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**."
+            echo "- **Ubuntu 22.04+, Debian 12+:** \`Glyphdrift-linux-amd64.deb\` (\`arm64\` for ARM). Install with \`sudo apt install ./Glyphdrift-linux-amd64.deb\`."
+            echo "- **Other Linux:** \`Glyphdrift-linux-x86_64.tar.gz\` (\`aarch64\` for ARM). Unpack and run \`./install.sh\`. Needs GTK 4.6 and glibc 2.35 or newer."
             echo
             echo "## SHA-256"
             echo
@@ -99,4 +121,4 @@ jobs:
             --draft \
             --title "Glyphdrift $VERSION" \
             --notes-file notes.md \
-            glyphdrift.exe Glyphdrift-macos.zip SHA256SUMS.txt
+            glyphdrift.exe Glyphdrift-macos.zip Glyphdrift-linux-* SHA256SUMS.txt
